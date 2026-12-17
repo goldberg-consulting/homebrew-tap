@@ -7,7 +7,7 @@ cask "distribute-metal" do
   desc "macOS menu bar app by measured.one for distributed PyTorch training on Apple Silicon using Metal and MCCL"
   homepage "https://github.com/goldberg-consulting/measured.one.distribute-metal"
 
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
   depends_on arch: :arm64
 
   app "DistributeMetal.app"
