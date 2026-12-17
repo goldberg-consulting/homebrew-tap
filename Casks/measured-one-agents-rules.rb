@@ -12,35 +12,38 @@ cask "measured-one-agents-rules" do
 
   artifact "measured-one-agents-rules-#{version}.vsix", target: "#{HOMEBREW_PREFIX}/share/measured-one-agents-rules/measured-one-agents-rules-#{version}.vsix"
 
-  postflight do
-    cursor_paths = ["/opt/homebrew/bin/cursor", "/usr/local/bin/cursor", "#{Dir.home}/.local/bin/cursor"]
-    code_paths = ["/opt/homebrew/bin/code", "/usr/local/bin/code"]
-    editor = (cursor_paths.find { |p| File.exist?(p) }) || (code_paths.find { |p| File.exist?(p) })
+  # Evaluate paths at install time, including when loading a cached cask.
+  editors = [
+    ["/opt/homebrew/bin/cursor", nil, ".cursor/extensions"],
+    ["/usr/local/bin/cursor", nil, ".cursor/extensions"],
+    [".local/bin/cursor", :home, ".cursor/extensions"],
+    ["/opt/homebrew/bin/code", nil, ".vscode/extensions"],
+    ["/usr/local/bin/code", nil, ".vscode/extensions"],
+  ]
 
-    if editor
-      system_command editor,
-                     args: ["--install-extension", "#{staged_path}/measured-one-agents-rules-#{version}.vsix", "--force"],
-                     print_stderr: true
-    else
-      ohai "Neither cursor nor code CLI found."
-      ohai "Install manually: Cmd+Shift+P > Extensions: Install from VSIX > #{HOMEBREW_PREFIX}/share/measured-one-agents-rules/measured-one-agents-rules-#{version}.vsix"
+  editor_steps = lambda do |dsl, args, choices|
+    path, base, extensions = choices.first
+    dsl.if_path_exists(path, base:) do
+      dsl.run path, base:, args:, writable_paths: [extensions], writable_base: :home, must_succeed: false
+    end
+    if choices.length > 1
+      dsl.unless_path_exists(path, base:) { editor_steps.call(dsl, args, choices.drop(1)) }
     end
   end
 
-  uninstall_postflight do
-    cursor_paths = ["/opt/homebrew/bin/cursor", "/usr/local/bin/cursor", "#{Dir.home}/.local/bin/cursor"]
-    code_paths = ["/opt/homebrew/bin/code", "/usr/local/bin/code"]
-    editor = (cursor_paths.find { |p| File.exist?(p) }) || (code_paths.find { |p| File.exist?(p) })
+  postflight_steps do
+    vsix = "{{HOMEBREW_PREFIX}}/share/measured-one-agents-rules/measured-one-agents-rules-{{version}}.vsix"
+    editor_steps.call(self, ["--install-extension", vsix, "--force"], editors)
+  end
 
-    if editor
-      system_command editor,
-                     args: ["--uninstall-extension", "measured-one.cursor-agents-installer"],
-                     print_stderr: true
-    end
+  uninstall_postflight_steps do
+    editor_steps.call(self, ["--uninstall-extension", "measured-one.cursor-agents-installer"], editors)
   end
 
   caveats <<~EOS
-    measured.one Agents & Rules extension has been installed in Cursor/VS Code.
+    Check for measured.one Agents & Rules in Cursor or VS Code.
+    If the editor CLI was unavailable or installation failed, use Extensions: Install from VSIX and select
+      #{HOMEBREW_PREFIX}/share/measured-one-agents-rules/measured-one-agents-rules-#{version}.vsix
 
     CLI tools are also available:
       measured-one-agents-rules-install /path/to/project
