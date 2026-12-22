@@ -1,6 +1,6 @@
 cask "find-yoshi-it" do
-  version "0.1.4"
-  sha256 "39aca64787d8bffe1330f2bef779d52a29e544d7c69eeb6da045e4f7dbf1575c"
+    version "0.1.5"
+  sha256 "e85a064e31b06b0b6e5e3ff4ed5692c5d53ca4b7c3a3f63e76368c9472563e69"
 
   url "https://github.com/goldberg-consulting/find-yoshi-it/releases/download/v#{version}/Find-Yoshi-IT-v#{version}-macOS-arm64.zip"
   name "Find Yoshi IT"
