@@ -21,7 +21,7 @@ expected = re.search(r'  version "([^"]+)"', latest).group(1)
 temporary = Path(os.environ["RUNNER_TEMP"])
 previous = temporary / "previous"
 previous.mkdir()
-run("gh", "release", "download", "v0.1.2", "--repo", "goldberg-consulting/find-yoshi-it",
+run("gh", "release", "download", "v0.1.2", "--repo", "goldberg-consulting/measured.one.trove",
     "--pattern", "SHA256SUMS.txt", "--dir", str(previous))
 checksum = re.search(r"^([a-f0-9]{64})\s+Find-Yoshi-IT-v0\.1\.2-macOS-arm64\.zip$",
                      (previous / "SHA256SUMS.txt").read_text(), re.MULTILINE).group(1)
